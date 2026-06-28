@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlexiNote - Cross-Platform Notes App</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Custom Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a; /* slate-900 */
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b; /* slate-800 */
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155; /* slate-700 */
+    }
+    /* Hide scrollbar utility class */
+    .scrollbar-none::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-none {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans antialiased pb-16 md:pb-0">
+
+  <!-- ==========================================
+      HEADER 
+     ========================================== -->
+  <header class="bg-slate-950 border-b border-slate-800 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+    <div class="flex items-center space-x-2 w-full sm:w-auto">
+      <div class="p-1.5 bg-indigo-600 rounded-lg">
+        <span class="text-sm font-bold">📝</span>
+      </div>
+      <h1 class="font-extrabold tracking-tight text-white text-base">
+        FlexiNote <span class="text-[10px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-1.5 py-0.5 rounded-full ml-1 font-normal">Static HTML Built</span>
+      </h1>
+    </div>
+    
+    <!-- Folder Selectors / Filters -->
+    <div id="folder-tabs" class="flex space-x-1 w-full sm:w-auto overflow-x-auto scrollbar-none">
+      <!-- Generated dynamically by JS -->
+    </div>
+  </header>
+
+  <!-- ==========================================
+      WORKSPACE LAYOUT
+     ========================================== -->
+  <div class="flex-1 flex overflow-hidden relative">
+    
+    <!-- 1. SIDEBAR (List & Search Pane) -->
+    <section id="sidebar-pane" class="w-full md:w-80 border-r border-slate-800 flex flex-col shrink-0 bg-slate-950/20">
+      
+      <!-- Search and Creation bar -->
+      <div class="p-3 border-b border-slate-800/80 flex items-center space-x-2 shrink-0">
+        <div class="relative flex-1">
+          <span class="absolute inset-y-0 left-2.5 flex items-center text-slate-500 text-xs">🔍</span>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Search notes..."
+            class="w-full pl-7 pr-3 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+          />
+        </div>
+        <button
+          id="btn-new-note"
+          class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 shrink-0"
+        >
+          <span>+</span> New
+        </button>
+      </div>
+
+      <!-- Notes List Cards -->
+      <div id="notes-list" class="flex-1 overflow-y-auto p-3 space-y-2">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- 2. EDITOR WORKSPACE -->
+    <section id="editor-pane" class="flex-1 flex-col bg-slate-950/30 hidden md:flex">
+      
+      <!-- If activeNote exists -->
+      <div id="active-editor" class="flex-1 flex flex-col overflow-hidden hidden">
+        
+        <!-- Editor Controls Bar -->
+        <div class="px-4 py-2 bg-slate-950/40 border-b border-slate-850 flex items-center justify-between flex-wrap gap-2 shrink-0">
+          <div class="flex items-center space-x-2">
+            <button
+              id="btn-back-mobile"
+              class="md:hidden px-2.5 py-1.5 bg-slate-900 border border-slate-800 text-xs font-semibold rounded-md text-slate-300"
+            >
+              👈 Back
+            </button>
+            <select
+              id="editor-folder-select"
+              class="bg-slate-900 border border-slate-800 text-slate-300 rounded-md px-2 py-1 text-xs focus:outline-none"
+            >
+              <!-- Generated dynamically by JS -->
+            </select>
+          </div>
+
+          <div class="flex items-center space-x-1.5">
+            <!-- Save Button -->
+            <button
+              id="btn-save-note"
+              class="text-xs font-bold px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 border shadow-sm bg-emerald-600 hover:bg-emerald-500 border-emerald-600 text-white"
+            >
+              <span id="save-icon">💾</span>
+              <span id="save-text">Save Note</span>
+            </button>
+
+            <!-- Download Button -->
+            <button
+              id="btn-download-note"
+              class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold px-2.5 py-1.5 rounded-md transition-all flex items-center gap-1"
+              title="Download Note as Markdown file"
+            >
+              <span>📥</span> Download
+            </button>
+
+            <!-- AI Assist triggers -->
+            <button
+              id="btn-ai-summarize"
+              class="bg-indigo-600/10 hover:bg-indigo-600/20 border border-indigo-500/20 text-indigo-400 text-xs font-bold px-2.5 py-1.5 rounded-md transition-all"
+            >
+              ✨ Summarize
+            </button>
+            <button
+              id="btn-ai-format"
+              class="bg-purple-600/10 hover:bg-purple-600/20 border border-purple-500/20 text-purple-400 text-xs font-bold px-2.5 py-1.5 rounded-md transition-all"
+            >
+              🪄 Format
+            </button>
+            <button
+              id="btn-delete-note"
+              class="p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-md text-xs"
+              title="Delete Note"
+            >
+              🗑️
+            </button>
+          </div>
+        </div>
+
+        <!-- Title & Body Area -->
+        <div class="flex-1 flex flex-col p-4 md:p-6 space-y-4 overflow-y-auto">
+          <input
+            type="text"
+            id="editor-title"
+            placeholder="Untitled Note"
+            class="w-full bg-transparent border-none text-xl font-bold text-white placeholder-slate-700 focus:outline-none"
+          />
+
+          <textarea
+            id="editor-content"
+            placeholder="Start writing notes..."
+            class="flex-1 bg-transparent border-none text-slate-200 placeholder-slate-700 text-sm focus:outline-none resize-none leading-relaxed font-mono"
+          ></textarea>
+
+          <!-- AI Output Drawer -->
+          <div id="ai-drawer" class="bg-slate-950 border border-slate-800 rounded-xl p-4 mt-auto hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-indigo-400 flex items-center gap-1">🤖 AI Workspace Assistant</span>
+              <button 
+                id="btn-dismiss-ai" 
+                class="text-[10px] text-slate-500 hover:text-slate-300 px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800"
+              >
+                Dismiss
+              </button>
+            </div>
+
+            <!-- Loader -->
+            <div id="ai-loader" class="flex items-center space-x-2 text-xs text-slate-400 py-1 hidden">
+              <div class="animate-spin h-3.5 w-3.5 border-2 border-indigo-500 border-t-transparent rounded-full"></div>
+              <span>Gemini is generating response...</span>
+            </div>
+
+            <!-- Error -->
+            <p id="ai-error" class="text-xs text-red-400 hidden"></p>
+
+            <!-- Success Content -->
+            <div id="ai-content-box" class="space-y-3 hidden">
+              <p id="ai-result-text" class="text-xs text-slate-300 leading-relaxed bg-slate-900/60 p-3 rounded-lg font-mono whitespace-pre-wrap"></p>
+              <div class="flex justify-end">
+                <button
+                  id="btn-apply-ai"
+                  class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold px-3 py-1 rounded transition-colors"
+                >
+                  Add to Note
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- If no note is selected -->
+      <div id="empty-editor" class="flex-1 flex flex-col items-center justify-center text-center p-6 text-slate-500">
+        <span class="text-3xl mb-2">🗒️</span>
+        <p class="text-xs">No active note selected.</p>
+      </div>
+
+    </section>
+
+  </div>
+
+  <!-- ==========================================
+      FOOTER
+     ========================================== -->
+  <footer class="bg-slate-950 border-t border-slate-900 px-4 py-2 flex items-center justify-between text-[10px] text-slate-500 fixed bottom-0 left-0 right-0 h-10 shrink-0 z-40">
+    <span>Simplified HTML5 Viewport Active</span>
+    <span>FlexiNote Lite v1.3</span>
+  </footer>
+
+  <!-- ==========================================
+      APPLICATION SCRIPT LOGIC
+     ========================================== -->
+  <script>
+    // --- Constant Data Structures ---
+    const DEFAULT_NOTES = [
+      {
+        id: '1',
+        title: '🚀 Internship Project Objectives',
+        content: `## My Goals\n\n1. Build a simplified, elegant Notes App.\n2. Add single-click AI optimization.\n3. Make it look beautiful on both laptop and mobile.\n\n### Tech Stack\n- HTML5, Tailwind CSS, Gemini AI`,
+        folder: 'Work',
+        tags: ['Internship', 'Milestones'],
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        id: '2',
+        title: '💡 App Feature Ideas',
+        content: `- Clean master-detail layout\n- One-click summary button\n- Beautiful dark mode design\n- Offline local storage backup`,
+        folder: 'Personal',
+        tags: ['Brainstorm'],
+        updatedAt: new Date(Date.now() - 3600000).toISOString(),
+      }
+    ];
+
+    const FOLDERS = ['All', 'Work', 'Personal', 'Ideas'];
+
+    // --- Core Application State ---
+    const state = {
+      notes: JSON.parse(localStorage.getItem('flexinote_simple_html')) || DEFAULT_NOTES,
+      selectedId: localStorage.getItem('flexinote_simple_html_selected') || '1',
+      currentFolder: 'All',
+      searchQuery: '',
+      showEditorOnMobile: false,
+      aiLoading: false,
+      aiResult: '',
+      aiError: '',
+      saveStatus: 'idle' // 'idle' | 'saving' | 'saved'
+    };
+
+    // Make sure we have a valid selectedId on load
+    if (state.notes.length > 0 && !state.notes.some(n => n.id === state.selectedId)) {
+      state.selectedId = state.notes[0].id;
+    }
+
+    // --- DOM Element References ---
+    const folderTabsContainer = document.getElementById('folder-tabs');
+    const notesListContainer = document.getElementById('notes-list');
+    const searchInput = document.getElementById('search-input');
+    const btnNewNote = document.getElementById('btn-new-note');
+    
+    const sidebarPane = document.getElementById('sidebar-pane');
+    const editorPane = document.getElementById('editor-pane');
+    
+    const activeEditor = document.getElementById('active-editor');
+    const emptyEditor = document.getElementById('empty-editor');
+    
+    const btnBackMobile = document.getElementById('btn-back-mobile');
+    const editorFolderSelect = document.getElementById('editor-folder-select');
+    
+    const btnSaveNote = document.getElementById('btn-save-note');
+    const saveIcon = document.getElementById('save-icon');
+    const saveText = document.getElementById('save-text');
+
+    const btnDownloadNote = document.getElementById('btn-download-note');
+    
+    const btnAiSummarize = document.getElementById('btn-ai-summarize');
+    const btnAiFormat = document.getElementById('btn-ai-format');
+    const btnDeleteNote = document.getElementById('btn-delete-note');
+    
+    const editorTitle = document.getElementById('editor-title');
+    const editorContent = document.getElementById('editor-content');
+    
+    const aiDrawer = document.getElementById('ai-drawer');
+    const aiLoader = document.getElementById('ai-loader');
+    const aiErrorEl = document.getElementById('ai-error');
+    const aiContentBox = document.getElementById('ai-content-box');
+    const aiResultText = document.getElementById('ai-result-text');
+    const btnDismissAi = document.getElementById('btn-dismiss-ai');
+    const btnApplyAi = document.getElementById('btn-apply-ai');
+
+    // --- State Persistence Helpers ---
+    function saveToLocalStorage() {
+      localStorage.setItem('flexinote_simple_html', JSON.stringify(state.notes));
+      localStorage.setItem('flexinote_simple_html_selected', state.selectedId);
+    }
+
+    // --- Renderer Engines ---
+
+    // 1. Render folder tabs in header
+    function renderFolderTabs() {
+      folderTabsContainer.innerHTML = '';
+      FOLDERS.forEach(folder => {
+        const btn = document.createElement('button');
+        btn.innerText = folder;
+        btn.className = `px-3 py-1 text-xs font-semibold rounded-lg transition-all ${
+          state.currentFolder === folder 
+            ? 'bg-indigo-600 text-white' 
+            : 'text-slate-400 hover:text-slate-200'
+        }`;
+        btn.addEventListener('click', () => {
+          state.currentFolder = folder;
+          state.showEditorOnMobile = false;
+          renderAll();
+        });
+        folderTabsContainer.appendChild(btn);
+      });
+    }
+
+    // 2. Render notes list cards inside sidebar
+    function renderNotesList() {
+      notesListContainer.innerHTML = '';
+      
+      // Filter logic
+      const filtered = state.notes.filter(note => {
+        const matchesFolder = state.currentFolder === 'All' || note.folder === state.currentFolder;
+        const matchesSearch = note.title.toLowerCase().includes(state.searchQuery.toLowerCase()) || 
+                              note.content.toLowerCase().includes(state.searchQuery.toLowerCase());
+        return matchesFolder && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        notesListContainer.innerHTML = `
+          <div class="text-center py-12">
+            <p class="text-sm text-slate-500">No notes found</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(note => {
+        const card = document.createElement('div');
+        const isActive = state.selectedId === note.id;
+        
+        card.className = `p-3 rounded-lg cursor-pointer border transition-all text-left ${
+          isActive
+            ? 'bg-indigo-600/10 border-indigo-500/60'
+            : 'bg-slate-950/40 border-slate-850 hover:bg-slate-950/80'
+        }`;
+
+        card.innerHTML = `
+          <h4 class="font-bold text-xs text-slate-100 line-clamp-1">${note.title || 'Untitled Note'}</h4>
+          <p class="text-[11px] text-slate-400 line-clamp-2 mt-1 leading-snug">
+            ${note.content ? note.content.substring(0, 70) : '<span class="italic text-slate-600">Empty Content</span>'}
+          </p>
+          <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-900/50">
+            <span class="text-[9px] uppercase font-bold text-indigo-400 bg-indigo-950/50 px-1.5 py-0.5 rounded">
+              ${note.folder}
+            </span>
+            <span class="text-[9px] text-slate-500 font-mono">
+              ${new Date(note.updatedAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+            </span>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          state.selectedId = note.id;
+          state.showEditorOnMobile = true;
+          saveToLocalStorage();
+          renderAll();
+        });
+
+        notesListContainer.appendChild(card);
+      });
+    }
+
+    // 3. Render and Populate Editor Workspace values
+    function renderEditor() {
+      const activeNote = state.notes.find(n => n.id === state.selectedId);
+
+      if (activeNote) {
+        activeEditor.classList.remove('hidden');
+        emptyEditor.classList.add('hidden');
+
+        // Render Folder options
+        editorFolderSelect.innerHTML = '';
+        FOLDERS.filter(f => f !== 'All').forEach(folder => {
+          const opt = document.createElement('option');
+          opt.value = folder;
+          opt.innerText = folder;
+          opt.selected = activeNote.folder === folder;
+          editorFolderSelect.appendChild(opt);
+        });
+
+        // Populate Input elements only if selection changed to prevent losing focused cursor
+        if (editorTitle.dataset.lastId !== activeNote.id) {
+          editorTitle.value = activeNote.title || '';
+          editorContent.value = activeNote.content || '';
+          editorTitle.dataset.lastId = activeNote.id;
+        }
+
+        // Render manual save button state
+        renderSaveButton();
+
+        // Render AI Drawer output
+        renderAiDrawer();
+      } else {
+        activeEditor.classList.add('hidden');
+        emptyEditor.classList.remove('hidden');
+        editorTitle.dataset.lastId = '';
+      }
+    }
+
+    // 4. Render visual manual save feedback animation states
+    function renderSaveButton() {
+      if (state.saveStatus === 'saving') {
+        btnSaveNote.disabled = true;
+        btnSaveNote.className = "text-xs font-bold px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 border shadow-sm bg-slate-800 border-slate-700 text-slate-400 cursor-wait";
+        saveIcon.className = "inline-block animate-spin h-3 w-3 border-2 border-slate-400 border-t-transparent rounded-full";
+        saveIcon.innerText = '';
+        saveText.innerText = "Saving...";
+      } else if (state.saveStatus === 'saved') {
+        btnSaveNote.disabled = false;
+        btnSaveNote.className = "text-xs font-bold px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 border shadow-sm bg-emerald-600/20 border-emerald-500/40 text-emerald-300";
+        saveIcon.className = "";
+        saveIcon.innerText = "✅";
+        saveText.innerText = "Saved!";
+      } else {
+        btnSaveNote.disabled = false;
+        btnSaveNote.className = "text-xs font-bold px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 border shadow-sm bg-emerald-600 hover:bg-emerald-500 border-emerald-600 text-white";
+        saveIcon.className = "";
+        saveIcon.innerText = "💾";
+        saveText.innerText = "Save Note";
+      }
+    }
+
+    // 5. Render AI operations outputs inside active drawer container
+    function renderAiDrawer() {
+      if (state.aiLoading || state.aiResult || state.aiError) {
+        aiDrawer.classList.remove('hidden');
+        
+        // Setup state indicators
+        if (state.aiLoading) {
+          aiLoader.classList.remove('hidden');
+          aiErrorEl.classList.add('hidden');
+          aiContentBox.classList.add('hidden');
+        } else if (state.aiError) {
+          aiLoader.classList.add('hidden');
+          aiErrorEl.classList.remove('hidden');
+          aiErrorEl.innerText = state.aiError;
+          aiContentBox.classList.add('hidden');
+        } else if (state.aiResult) {
+          aiLoader.classList.add('hidden');
+          aiErrorEl.classList.add('hidden');
+          aiContentBox.classList.remove('hidden');
+          aiResultText.innerText = state.aiResult;
+        }
+      } else {
+        aiDrawer.classList.add('hidden');
+      }
+    }
+
+    // 6. Responsive Viewport Adaptability Controller
+    function handleMobileViewportLayout() {
+      if (window.innerWidth < 768) { // md breakpoint
+        if (state.showEditorOnMobile) {
+          sidebarPane.classList.add('hidden');
+          sidebarPane.classList.remove('flex');
+          editorPane.classList.add('flex');
+          editorPane.classList.remove('hidden');
+        } else {
+          sidebarPane.classList.add('flex');
+          sidebarPane.classList.remove('hidden');
+          editorPane.classList.add('hidden');
+          editorPane.classList.remove('flex');
+        }
+      } else {
+        // Desktop forces standard two-column layout showing both components
+        sidebarPane.classList.remove('hidden');
+        sidebarPane.classList.add('flex');
+        editorPane.classList.remove('hidden');
+        editorPane.classList.add('flex');
+      }
+    }
+
+    // Unified Master Render Function
+    function renderAll() {
+      renderFolderTabs();
+      renderNotesList();
+      renderEditor();
+      handleMobileViewportLayout();
+    }
+
+
+    // --- Event Listeners and Handler Core ---
+
+    // Search query key handler
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderNotesList();
+    });
+
+    // Create New Note handler
+    btnNewNote.addEventListener('click', () => {
+      const newNote = {
+        id: crypto.randomUUID(),
+        title: 'Untitled Note',
+        content: '',
+        folder: state.currentFolder === 'All' ? 'Work' : state.currentFolder,
+        tags: [],
+        updatedAt: new Date().toISOString(),
+      };
+      
+      state.notes.unshift(newNote);
+      state.selectedId = newNote.id;
+      state.showEditorOnMobile = true;
+      saveToLocalStorage();
+      renderAll();
+    });
+
+    // Back to lists button in mobile
+    btnBackMobile.addEventListener('click', () => {
+      state.showEditorOnMobile = false;
+      renderAll();
+    });
+
+    // Save active folder selection modifier
+    editorFolderSelect.addEventListener('change', (e) => {
+      const activeNote = state.notes.find(n => n.id === state.selectedId);
+      if (activeNote) {
+        activeNote.folder = e.target.value;
+        activeNote.updatedAt = new Date().toISOString();
+        saveToLocalStorage();
+        renderNotesList();
+      }
+    });
+
+    // Real-time title input updates (Optimized input logic to retain cursor placement)
+    editorTitle.addEventListener('input', (e) => {
+      const activeNote = state.notes.find(n => n.id === state.selectedId);
+      if (activeNote) {
+        activeNote.title = e.target.value;
+        activeNote.updatedAt = new Date().toISOString();
+        saveToLocalStorage();
+        
+        // Dynamically update corresponding sidebar card DOM item directly to maintain focus
+        renderNotesList();
+      }
+    });
+
+    // Real-time textarea body input updates
+    editorContent.addEventListener('input', (e) => {
+      const activeNote = state.notes.find(n => n.id === state.selectedId);
+      if (activeNote) {
+        activeNote.content = e.target.value;
+        activeNote.updatedAt = new Date().toISOString();
+        saveToLocalStorage();
+        
+        // Dynamically update card content preview directly to avoid layout flash
+        renderNotesList();
+      }
+    });
+
+    // Manual save validation animation logic
+    btnSaveNote.addEventListener('click', () => {
+      state.saveStatus = 'saving';
+      renderSaveButton();
+      
+      saveToLocalStorage();
+      
+      // Mimic slight storage transaction speed feedback
+      setTimeout(() => {
+        state.saveStatus = 'saved';
+        renderSaveButton();
+        
+        setTimeout(() => {
+          state.saveStatus = 'idle';
+          renderSaveButton();
+        }, 1500);
+      }, 500);
+    });
+
+    // Note Local Download Event Handler
+    btnDownloadNote.addEventListener('click', () => {
+      const activeNote = state.notes.find(n => n.id === state.selectedId);
+      if (!activeNote) return;
+
+      const title = activeNote.title || 'Untitled Note';
+      const content = activeNote.content || '';
+      
+      // Formulate document layout formatting 
+      const fileContent = `# ${title}\n\nFolder: ${activeNote.folder}\nUpdated: ${new Date(activeNote.updatedAt).toLocaleString()}\n\n---\n\n${content}`;
+      
+      // Initialize system file download routine
+      const blob = new Blob([fileContent], { type: 'text/markdown;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      
+      // Generate safe filename structure
+      const safeTitle = title.replace(/[^a-z0-9\s-_]/gi, '').trim().replace(/\s+/g, '_').toLowerCase();
+      const filename = `${safeTitle || 'note'}.md`;
+      
+      link.href = url;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      
+      // Cleanup DOM node immediately after download initiation
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    });
+
+    // Delete note trigger
+    btnDeleteNote.addEventListener('click', () => {
+      const remaining = state.notes.filter(n => n.id !== state.selectedId);
+      state.notes = remaining;
+      state.selectedId = remaining[0]?.id || null;
+      state.showEditorOnMobile = false;
+      saveToLocalStorage();
+      renderAll();
+    });
+
+    // --- Gemini 2.5 API with Exponential Backoff Retries ---
+    async function callGeminiAPI(promptText) {
+      const apiKey = ""; // Dynamically set at runtime by the platform environment
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+      
+      let delay = 1000;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        try {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response received.";
+          }
+        } catch (err) {
+          if (attempt === 4) throw err;
+        }
+        
+        // Exponential delay backoff
+        await new Promise(resolve => setTimeout(resolve, delay));
+        delay *= 2;
+      }
+      throw new Error("Unable to contact the AI Model after 5 attempts.");
+    }
+
+    // Run AI Assist tools
+    async function runAiAssist(taskType) {
+      const activeNote = state.notes.find(n => n.id === state.selectedId);
+      if (!activeNote || !activeNote.content.trim()) {
+        state.aiError = "Please type some content in your note first.";
+        state.aiResult = '';
+        state.aiLoading = false;
+        renderAiDrawer();
+        return;
+      }
+
+      state.aiLoading = true;
+      state.aiError = '';
+      state.aiResult = '';
+      renderAiDrawer();
+
+      const prompt = taskType === 'summarize'
+        ? `Provide a short, friendly, bullet-pointed summary of this note:\n\n${activeNote.content}`
+        : `Format this note content, clean up spacing, and fix grammar/spelling while preserving the original message:\n\n${activeNote.content}`;
+
+      try {
+        const text = await callGeminiAPI(prompt);
+        state.aiResult = text;
+      } catch (err) {
+        state.aiError = "Couldn't process your request. Check connection.";
+      } finally {
+        state.aiLoading = false;
+        renderAiDrawer();
+      }
+    }
+
+    // Wire up AI button click handlers
+    btnAiSummarize.addEventListener('click', () => runAiAssist('summarize'));
+    btnAiFormat.addEventListener('click', () => runAiAssist('format'));
+
+    // Apply AI output results back inside Note Content text area
+    btnApplyAi.addEventListener('click', () => {
+      const activeNote = state.notes.find(n => n.id === state.selectedId);
+      if (activeNote && state.aiResult) {
+        activeNote.content = activeNote.content + "\n\n### 🤖 AI Assist:\n" + state.aiResult;
+        activeNote.updatedAt = new Date().toISOString();
+        
+        // Force fully repopulating textarea container since content was modified programmatically
+        editorTitle.dataset.lastId = ''; 
+        
+        state.aiResult = '';
+        saveToLocalStorage();
+        renderAll();
+      }
+    });
+
+    // Dismiss active AI Drawer element
+    btnDismissAi.addEventListener('click', () => {
+      state.aiResult = '';
+      state.aiError = '';
+      renderAiDrawer();
+    });
+
+    // Responsive viewport resizing listeners
+    window.addEventListener('resize', handleMobileViewportLayout);
+
+    // Initial load setup
+    window.onload = function() {
+      renderAll();
+    };
+  </script>
+</body>
+</html>
